@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced player progression, dog customization, unlocked items, achievements, and daily streak.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bones": { "type": "number" },
+        "bestScore": { "type": "number" },
+        "bestDistance": { "type": "number" },
+        "totalRuns": { "type": "number" },
+        "totalJumps": { "type": "number" },
+        "totalObstaclesCleared": { "type": "number" },
+        "selectedBreed": { "type": "string", "enum": ["golden", "husky", "shiba", "dalmatian", "corgi", "shepherd"], "maxLength": 32 },
+        "selectedCollar": { "type": "string", "maxLength": 32 },
+        "selectedAccessory": { "type": "string", "maxLength": 32 },
+        "selectedTrail": { "type": "string", "maxLength": 32 },
+        "unlockedItems": { "type": "array" },
+        "achievements": { "type": "array" },
+        "completedMissions": { "type": "array" },
+        "dailyStreak": { "type": "number" },
+        "lastDailyClaimDate": { "type": "string", "maxLength": 16 },
+        "adFreeUnlocked": { "type": "boolean" },
+        "supporterTier": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "bones",
+        "bestScore",
+        "bestDistance",
+        "totalRuns",
+        "totalJumps",
+        "totalObstaclesCleared",
+        "selectedBreed",
+        "selectedCollar",
+        "selectedAccessory",
+        "selectedTrail",
+        "unlockedItems",
+        "achievements",
+        "completedMissions",
+        "dailyStreak",
+        "lastDailyClaimDate",
+        "adFreeUnlocked",
+        "supporterTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public high-score entry without PII for global competition and social sharing.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "score": { "type": "number" },
+        "distance": { "type": "number" },
+        "difficulty": { "type": "string", "enum": ["easy", "normal", "hard", "extreme"], "maxLength": 16 },
+        "breed": { "type": "string", "maxLength": 32 },
+        "accessory": { "type": "string", "maxLength": 32 },
+        "shareQuote": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "playerName",
+        "score",
+        "distance",
+        "difficulty",
+        "breed",
+        "accessory",
+        "shareQuote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Private technical support ticket submitted by a player and triaged by Gemini Decision 1.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 4, "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["billing", "technical", "sync", "gameplay", "other"], "maxLength": 24 },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"], "maxLength": 16 },
+        "urgentEscalation": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["open", "auto_triaged", "resolved"], "maxLength": 24 },
+        "triageSummary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "subject",
+        "message",
+        "category",
+        "severity",
+        "urgentEscalation",
+        "status",
+        "triageSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PurchaseReceipt": {
+      "title": "PurchaseReceipt",
+      "description": "In-app supporter pack purchase receipt owned by the authenticated player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "amountUsd": { "type": "number" },
+        "bonesGranted": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["completed"], "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "packId",
+        "amountUsd",
+        "bonesGranted",
+        "paymentMethod",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profile and cloud sync state."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public high-score leaderboard entries keyed by user UID."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Owner-isolated technical support requests."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseReceipt" },
+      "description": "Owner-isolated in-app supporter pack purchase receipts."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PawDash — وثبة باو",
+  "description": "An endless park & canyon dog runner game with customizable pups, accessories shop, daily rewards, cloud sync, offline PWA mode, multi-language support, and AI-triaged support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

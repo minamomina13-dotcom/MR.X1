@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'bones', 'bestScore', 'bestDistance',
+          'totalRuns', 'totalJumps', 'totalObstaclesCleared',
+          'selectedBreed', 'selectedCollar', 'selectedAccessory', 'selectedTrail',
+          'unlockedItems', 'achievements', 'completedMissions',
+          'dailyStreak', 'lastDailyClaimDate', 'adFreeUnlocked', 'supporterTier',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'bones', 'bestScore', 'bestDistance',
+          'totalRuns', 'totalJumps', 'totalObstaclesCleared',
+          'selectedBreed', 'selectedCollar', 'selectedAccessory', 'selectedTrail',
+          'unlockedItems', 'achievements', 'completedMissions',
+          'dailyStreak', 'lastDailyClaimDate', 'adFreeUnlocked', 'supporterTier',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.bones is int && data.bones >= 0 && data.bones <= 10000000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 1000000
+        && data.bestDistance is int && data.bestDistance >= 0 && data.bestDistance <= 500000
+        && data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 1000000
+        && data.totalJumps is int && data.totalJumps >= 0 && data.totalJumps <= 10000000
+        && data.totalObstaclesCleared is int && data.totalObstaclesCleared >= 0 && data.totalObstaclesCleared <= 10000000
+        && data.selectedBreed in ['golden', 'husky', 'shiba', 'dalmatian', 'corgi', 'shepherd']
+        && data.selectedCollar is string && data.selectedCollar.size() <= 32
+        && data.selectedAccessory is string && data.selectedAccessory.size() <= 32
+        && data.selectedTrail is string && data.selectedTrail.size() <= 32
+        && isValidBoundedStringList(data.unlockedItems, 40)
+        && isValidBoundedStringList(data.achievements, 40)
+        && isValidBoundedStringList(data.completedMissions, 40)
+        && data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 3650
+        && data.lastDailyClaimDate is string && data.lastDailyClaimDate.size() <= 16
+        && data.adFreeUnlocked is bool
+        && data.supporterTier is string && data.supporterTier.size() <= 24
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, entryId) {
+      return data.keys().hasAll([
+          'uid', 'playerName', 'score', 'distance', 'difficulty',
+          'breed', 'accessory', 'shareQuote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerName', 'score', 'distance', 'difficulty',
+          'breed', 'accessory', 'shareQuote', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && entryId == request.auth.uid
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 32
+        && data.score is int && data.score >= 0 && data.score <= 1000000
+        && data.distance is int && data.distance >= 0 && data.distance <= 500000
+        && data.difficulty in ['easy', 'normal', 'hard', 'extreme']
+        && data.breed is string && data.breed.size() >= 1 && data.breed.size() <= 32
+        && data.accessory is string && data.accessory.size() <= 32
+        && data.shareQuote is string && data.shareQuote.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'uid', 'subject', 'message', 'category', 'severity',
+          'urgentEscalation', 'status', 'triageSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'subject', 'message', 'category', 'severity',
+          'urgentEscalation', 'status', 'triageSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120
+        && data.message is string && data.message.size() >= 4 && data.message.size() <= 1000
+        && data.category in ['billing', 'technical', 'sync', 'gameplay', 'other']
+        && data.severity in ['low', 'medium', 'high', 'critical']
+        && data.urgentEscalation is bool
+        && data.status in ['open', 'auto_triaged', 'resolved']
+        && data.triageSummary is string && data.triageSummary.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPurchaseReceipt(data) {
+      return data.keys().hasAll([
+          'uid', 'packId', 'amountUsd', 'bonesGranted', 'paymentMethod', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'packId', 'amountUsd', 'bonesGranted', 'paymentMethod', 'status', 'createdAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.packId is string && data.packId.size() >= 2 && data.packId.size() <= 40
+        && (data.amountUsd is int || data.amountUsd is float) && data.amountUsd >= 0 && data.amountUsd <= 500
+        && data.bonesGranted is int && data.bonesGranted >= 0 && data.bonesGranted <= 1000000
+        && data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 32
+        && data.status == 'completed'
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'bones', 'bestScore', 'bestDistance',
+          'totalRuns', 'totalJumps', 'totalObstaclesCleared',
+          'selectedBreed', 'selectedCollar', 'selectedAccessory', 'selectedTrail',
+          'unlockedItems', 'achievements', 'completedMissions',
+          'dailyStreak', 'lastDailyClaimDate', 'adFreeUnlocked', 'supporterTier',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().uid == request.auth.uid
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'playerName', 'score', 'distance', 'difficulty',
+          'breed', 'accessory', 'shareQuote', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(entryId) && existing().uid == request.auth.uid;
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isVerifiedUser() && isValidId(ticketId) && existing().uid == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().status in ['open', 'auto_triaged']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ticketId)
+        && existing().uid == request.auth.uid
+        && existing().status != 'resolved'
+        && isValidSupportTicket(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /purchases/{purchaseId} {
+      allow get: if isVerifiedUser() && isValidId(purchaseId) && existing().uid == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(purchaseId)
+        && isValidPurchaseReceipt(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
